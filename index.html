@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Best Presenter for Mini Defense | Live Leaderboard</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', 'Poppins', 'Impact', sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 10% 20%, #0a0f1e, #03060c);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem 1.5rem;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Subtle animated background particles / gradient motion */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(ellipse at 40% 50%, rgba(255, 215, 0, 0.08), transparent 70%);
+      pointer-events: none;
+      animation: slowDrift 18s infinite alternate;
+      z-index: 0;
+    }
+
+    @keyframes slowDrift {
+      0% { transform: translate(-2%, -2%) scale(1); opacity: 0.4; }
+      100% { transform: translate(2%, 2%) scale(1.2); opacity: 0.9; }
+    }
+
+    /* main container */
+    .leaderboard-container {
+      max-width: 1300px;
+      width: 100%;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* header & live badge */
+    .board-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 2rem;
+      gap: 1rem;
+      border-bottom: 2px solid rgba(255, 215, 0, 0.3);
+      padding-bottom: 0.75rem;
+    }
+
+    .title-section h1 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #FFE6A3, #FFB347, #FFD966);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      letter-spacing: -0.5px;
+      text-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+
+    .live-indicator {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(8px);
+      padding: 0.5rem 1.2rem;
+      border-radius: 60px;
+      border: 1px solid rgba(255,215,0,0.5);
+    }
+
+    .live-dot {
+      width: 12px;
+      height: 12px;
+      background-color: #ff3b3b;
+      border-radius: 50%;
+      animation: pulseRed 1.4s infinite;
+      box-shadow: 0 0 6px #ff4444;
+    }
+
+    @keyframes pulseRed {
+      0% { opacity: 0.4; transform: scale(0.8);}
+      100% { opacity: 1; transform: scale(1.2);}
+    }
+
+    .live-text {
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 1px;
+      font-size: 0.9rem;
+    }
+
+    .timestamp {
+      font-size: 0.75rem;
+      color: #bbbbdd;
+      font-family: monospace;
+    }
+
+    /* ranking grid */
+    .ranking-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    /* Base card style */
+    .rank-card {
+      background: rgba(12, 20, 30, 0.75);
+      backdrop-filter: blur(12px);
+      border-radius: 2rem;
+      padding: 1rem 1.8rem;
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+      transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+      border: 1px solid rgba(255,255,255,0.1);
+      box-shadow: 0 12px 28px -8px rgba(0,0,0,0.5);
+      cursor: default;
+    }
+
+    .rank-card:hover {
+      transform: translateY(-4px) scale(1.01);
+      background: rgba(20, 32, 48, 0.85);
+      border-color: rgba(255,215,0,0.4);
+      box-shadow: 0 20px 32px -12px rgba(0,0,0,0.7);
+    }
+
+    /* Rank badge styling */
+    .rank-badge {
+      font-size: 2rem;
+      font-weight: 800;
+      min-width: 70px;
+      text-align: center;
+      background: rgba(0,0,0,0.5);
+      border-radius: 60px;
+      padding: 0.3rem 0;
+      letter-spacing: 2px;
+      transition: 0.2s;
+    }
+
+    /* name column */
+    .examinee-name {
+      flex: 2;
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: #f0f3fa;
+      letter-spacing: -0.2px;
+      word-break: break-word;
+    }
+
+    /* special TOP3 overrides */
+    .rank-card.rank-1 {
+      background: linear-gradient(135deg, rgba(255, 215, 0, 0.22), rgba(255, 185, 55, 0.3));
+      border: 2px solid #FFD966;
+      box-shadow: 0 0 20px rgba(255, 215, 0, 0.4), 0 15px 30px -10px black;
+      padding: 1.4rem 1.8rem;
+    }
+
+    .rank-card.rank-2 {
+      background: linear-gradient(135deg, rgba(192, 192, 192, 0.22), rgba(220, 220, 240, 0.2));
+      border: 1px solid #D4D4DC;
+      box-shadow: 0 0 12px rgba(192,192,192,0.3);
+    }
+
+    .rank-card.rank-3 {
+      background: linear-gradient(135deg, rgba(205, 127, 50, 0.2), rgba(160, 90, 35, 0.2));
+      border: 1px solid #CD7F32;
+      box-shadow: 0 0 10px rgba(205,127,50,0.3);
+    }
+
+    /* icon styles */
+    .crown-icon, .medal-icon {
+      font-size: 1.9rem;
+      margin-left: 0.2rem;
+      filter: drop-shadow(0 2px 4px gold);
+    }
+
+    .medal-icon {
+      filter: drop-shadow(0 1px 2px silver);
+    }
+
+    .rank-1 .crown-icon {
+      animation: gentleShine 2s infinite;
+    }
+
+    @keyframes gentleShine {
+      0% { text-shadow: 0 0 0px gold; opacity: 0.9;}
+      50% { text-shadow: 0 0 8px #ffcc44; opacity: 1; transform: scale(1.05);}
+      100% { text-shadow: 0 0 0px gold; opacity: 0.9;}
+    }
+
+    /* pulse animation for rank 1 */
+    .rank-card.rank-1 {
+      animation: softPulse 2.2s infinite ease;
+    }
+
+    @keyframes softPulse {
+      0% { box-shadow: 0 0 0 0 rgba(255,215,0,0.4), 0 0 0px 0px rgba(255,215,0,0.2);}
+      70% { box-shadow: 0 0 0 12px rgba(255,215,0,0), 0 0 0 6px rgba(255,215,0,0);}
+      100% { box-shadow: 0 0 0 0 rgba(255,215,0,0), 0 0 0px rgba(255,215,0,0);}
+    }
+
+    /* larger card for rank 1 */
+    .rank-1 {
+      transform: scale(1.01);
+    }
+
+    /* responsiveness */
+    @media (max-width: 680px) {
+      .rank-card {
+        padding: 0.8rem 1rem;
+        gap: 0.8rem;
+      }
+      .rank-badge {
+        min-width: 55px;
+        font-size: 1.5rem;
+      }
+      .examinee-name {
+        font-size: 1rem;
+      }
+      .crown-icon, .medal-icon {
+        font-size: 1.4rem;
+      }
+      .title-section h1 {
+        font-size: 1.5rem;
+      }
+      .live-indicator {
+        padding: 0.3rem 1rem;
+      }
+    }
+
+    /* loading & error states */
+    .loading-message, .error-message {
+      text-align: center;
+      background: #0e1622;
+      padding: 2rem;
+      border-radius: 2rem;
+      color: white;
+      font-weight: 500;
+    }
+
+    .error-message {
+      border-left: 5px solid #ff4d4d;
+    }
+
+    footer {
+      margin-top: 2rem;
+      text-align: center;
+      font-size: 0.7rem;
+      color: #6a6f88;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+    }
+
+    .refresh-note {
+      font-family: monospace;
+    }
+
+    button.manual-refresh {
+      background: none;
+      border: 1px solid #ffd96666;
+      border-radius: 2rem;
+      padding: 0.2rem 1rem;
+      color: #FFD966;
+      cursor: pointer;
+      font-size: 0.7rem;
+      transition: 0.2s;
+    }
+
+    button.manual-refresh:hover {
+      background: #ffd96622;
+    }
+  </style>
+</head>
+<body>
+<div class="leaderboard-container">
+  <div class="board-header">
+    <div class="title-section">
+      <h1>🏆 Best Presenter for Mini Defense 🎤</h1>
+    </div>
+    <div class="live-indicator">
+      <div class="live-dot"></div>
+      <span class="live-text">LIVE RANKING</span>
+      <span class="timestamp" id="lastUpdatedTimestamp">--:--:--</span>
+    </div>
+  </div>
+
+  <div id="leaderboardRoot" class="ranking-grid">
+    <div class="loading-message">✨ Loading champion standings... ✨</div>
+  </div>
+
+  <footer>
+    <div class="refresh-note">🔄 Auto-refresh every 15 seconds | Data from Google Sheets (Col E=Rank, F=Examinee)</div>
+    <button class="manual-refresh" id="manualRefreshBtn">⟳ Refresh now</button>
+  </footer>
+</div>
+
+<script>
+  // --------------------------------------------------------------
+  // CONFIGURATION: Google Sheets Public JSON endpoint (CSV format)
+  // Replace with your published Google Sheet ID & gid
+  // INSTRUCTIONS: Use Google Sheets -> File -> Share -> Publish to web -> Link (CSV)
+  // Example format: https://docs.google.com/spreadsheets/d/e/2PACX-.../pub?output=csv&gid=0
+  // In this demo, we use a published sample sheet that you can replace
+  // IMPORTANT: The sheet must have columns: E = Rank (numeric), F = Examinee Name
+  // We'll define a DEFAULT_FALLBACK data for demo, but we fetch live.
+  // --------------------------------------------------------------
+  
+  // ** CHANGE THIS TO YOUR OWN PUBLISHED GOOGLE SHEETS CSV LINK **
+  // Make sure columns: Column E = Rank, Column F = Examinee (header row optional)
+  // The script will automatically skip header if first row contains "Rank" / "Examinee"
+  const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT_zfqYrFfcuayRU19sFyqjMTBb1vdnz60r2xiDqgUBNhAG9rxYGo8uz7mmVQVoJth0zGO4eQ41mnPp/pub?output=csv'; 
+  // ^^^ REPLACE WITH YOUR ACTUAL PUBLISHED CSV URL ^^^
+  
+  // For seamless demonstration & fallback if URL not configured, we embed a demo dataset
+  // But the code will try to fetch real URL. If failed OR URL is example, we fallback to mock data with relevant top rankings.
+  // To make it fully functional: replace SHEET_CSV_URL with your published CSV (File > Share > Publish to web > CSV).
+  
+  // Fallback mock data (spectacular presenters)
+  const MOCK_RANKINGS = [
+    { rank: 1, name: "Athena Reyes" },
+    { rank: 2, name: "Liam Chen" },
+    { rank: 3, name: "Sofia Kapoor" },
+    { rank: 4, name: "Ethan Williams" },
+    { rank: 5, name: "Mia Johnson" },
+    { rank: 6, name: "Noah Garcia" },
+    { rank: 7, name: "Olivia Martinez" }
+  ];
+  
+  let currentLeaderboardData = [];      // stores {rank, name}
+  let refreshTimer = null;
+  const REFRESH_INTERVAL_MS = 15000;    // 15 seconds (10-30 range)
+  
+  // DOM elements
+  const rootContainer = document.getElementById('leaderboardRoot');
+  const timestampSpan = document.getElementById('lastUpdatedTimestamp');
+  
+  // Helper: format current time
+  function updateTimestampLabel() {
+    const now = new Date();
+    timestampSpan.textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute:'2-digit', second:'2-digit' });
+  }
+  
+  // Render the leaderboard with smooth transitions (CSS class manipulation + replace inner with transition)
+  // We'll rebuild but with subtle fade effect via class toggling? actually we replace root html with new cards,
+  // but we also add 'fade' transition animation using css keyframes.
+  // For "smooth transition when leaderboard updates", we'll apply a temporary class to container for fade-in.
+  let isFirstLoad = true;
+  
+  function renderLeaderboard(data) {
+    if (!data || data.length === 0) {
+      rootContainer.innerHTML = `<div class="error-message">⚠️ No ranking data available. Check sheet or refresh.</div>`;
+      return;
+    }
+    
+    // sort by rank ascending (1,2,3...)
+    const sorted = [...data].sort((a,b) => a.rank - b.rank);
+    const htmlCards = sorted.map(item => {
+      const rankNum = item.rank;
+      let specialClass = '';
+      let iconHtml = '';
+      let rankBadgeContent = `#${rankNum}`;
+      
+      // Top 3 special treatment
+      if (rankNum === 1) {
+        specialClass = 'rank-1';
+        iconHtml = '<span class="crown-icon">👑</span>';
+        rankBadgeContent = '🥇';
+      } else if (rankNum === 2) {
+        specialClass = 'rank-2';
+        iconHtml = '<span class="medal-icon">🥈</span>';
+        rankBadgeContent = '🥈';
+      } else if (rankNum === 3) {
+        specialClass = 'rank-3';
+        iconHtml = '<span class="medal-icon">🥉</span>';
+        rankBadgeContent = '🥉';
+      } else {
+        iconHtml = '';
+        rankBadgeContent = `${rankNum}`;
+      }
+      
+      // for rank badge styling
+      const rankBadgeStyle = (rankNum === 1) ? 'font-size: 2.2rem; background: rgba(255,215,0,0.2);' : 
+                             (rankNum === 2) ? 'background: rgba(192,192,192,0.2);' : 
+                             (rankNum === 3) ? 'background: rgba(205,127,50,0.2);' : '';
+      
+      return `
+        <div class="rank-card ${specialClass}">
+          <div class="rank-badge" style="${rankBadgeStyle}">${rankBadgeContent}</div>
+          <div class="examinee-name">${escapeHtml(item.name)}</div>
+          <div class="medal-icon-wrapper">${iconHtml}</div>
+        </div>
+      `;
+    }).join('');
+    
+    // Apply smooth fade transition: first create new content, add animation class
+    // For smooth updates, we add css keyframe to container
+    if (!isFirstLoad) {
+      rootContainer.style.opacity = '0.7';
+      setTimeout(() => {
+        rootContainer.innerHTML = htmlCards;
+        rootContainer.style.opacity = '1';
+      }, 80);
+    } else {
+      rootContainer.innerHTML = htmlCards;
+      rootContainer.style.transition = 'opacity 0.2s ease';
+      rootContainer.style.opacity = '1';
+      isFirstLoad = false;
+    }
+    rootContainer.style.opacity = '1';
+  }
+  
+  // simple XSS escape
+  function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/[&<>]/g, function(m) {
+      if (m === '&') return '&amp;';
+      if (m === '<') return '&lt;';
+      if (m === '>') return '&gt;';
+      return m;
+    }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+      return c;
+    });
+  }
+  
+  // Parse CSV row that contains rank and name from columns E and F.
+  // In CSV index: column A=0, B=1, C=2, D=3, E=4 (Rank), F=5 (Examinee)
+  function parseSheetCSV(csvText) {
+    const rows = csvText.split(/\r?\n/);
+    if (rows.length < 2) return [];
+    const records = [];
+    let startIndex = 0;
+    // check if first row includes headers like "Rank" "Examinee" (case-insensitive)
+    const firstRow = rows[0].split(',').map(cell => cell.trim().replace(/^"|"$/g, ''));
+    let hasHeader = false;
+    if (firstRow.length > 5) {
+      const rankHeader = firstRow[4]?.toLowerCase();
+      const nameHeader = firstRow[5]?.toLowerCase();
+      if ((rankHeader.includes('rank') || rankHeader === 'rank') && (nameHeader.includes('examinee') || nameHeader.includes('name') || nameHeader === 'examinee')) {
+        hasHeader = true;
+        startIndex = 1;
+      }
+    }
+    
+    for (let i = startIndex; i < rows.length; i++) {
+      const line = rows[i].trim();
+      if (line === "") continue;
+      // parse CSV respecting possible quotes
+      const cells = parseCSVLine(line);
+      if (cells.length < 6) continue; // need at least E and F
+      const rankRaw = cells[4]?.trim();
+      const nameRaw = cells[5]?.trim();
+      if (!rankRaw || !nameRaw) continue;
+      const rankNum = parseInt(rankRaw, 10);
+      if (isNaN(rankNum)) continue;
+      records.push({ rank: rankNum, name: nameRaw });
+    }
+    // sort again for safety
+    records.sort((a,b) => a.rank - b.rank);
+    return records;
+  }
+  
+  // minimal CSV line parser (handles quotes)
+  function parseCSVLine(line) {
+    const result = [];
+    let inQuote = false;
+    let current = '';
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        inQuote = !inQuote;
+      } else if (ch === ',' && !inQuote) {
+        result.push(current.trim());
+        current = '';
+      } else {
+        current += ch;
+      }
+    }
+    result.push(current.trim());
+    return result;
+  }
+  
+  // fetch data from Google Sheets CSV
+  async function fetchRankingData() {
+    try {
+      // Attempt to fetch from real Google Sheet CSV
+      let response;
+      let useFallback = false;
+      // if the SHEET_CSV_URL contains placeholder or demo, we use fallback but also try real.
+      if (SHEET_CSV_URL.includes('SAMPLE_SHEET_ID') || SHEET_CSV_URL === 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSAMPLE_SHEET_ID/pub?output=csv') {
+        console.warn('Using mock data because sample Google Sheets URL not replaced.');
+        useFallback = true;
+      } else {
+        try {
+          response = await fetch(SHEET_CSV_URL, { cache: 'no-store' });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const csvText = await response.text();
+          const parsed = parseSheetCSV(csvText);
+          if (parsed.length === 0) throw new Error('No valid rows');
+          currentLeaderboardData = parsed;
+          useFallback = false;
+        } catch (err) {
+          console.warn('Sheet fetch error, using fallback mock data:', err);
+          useFallback = true;
+        }
+      }
+      
+      if (useFallback) {
+        // Provide mock enriched data with potential updates for demo but stable ranks
+        // For variety, but we make it consistent with top 3 specials. But we could add small random rank shuffle? no, static mock for reliability.
+        // To simulate possible updates across refreshes? we will keep mock stable, but user can replace URL.
+        // However, we also allow manual override: we keep mock, but we can also add slight variance? but it's better to keep consistency.
+        if (currentLeaderboardData.length === 0 || currentLeaderboardData[0]?.name === undefined) {
+          currentLeaderboardData = [...MOCK_RANKINGS];
+        }
+      }
+      
+      // Validate ranks exist
+      if (!currentLeaderboardData.length) {
+        currentLeaderboardData = [...MOCK_RANKINGS];
+      }
+      
+      // ensure ranks start from 1 and have unique ranks? but not necessary.
+      renderLeaderboard(currentLeaderboardData);
+      updateTimestampLabel();
+    } catch (error) {
+      console.error('Leaderboard fetch error:', error);
+      rootContainer.innerHTML = `<div class="error-message">⚠️ Failed to load data. Using fallback. Check CORS / sheet publish settings. <br> ${error.message}</div>`;
+      // fallback just in case
+      if (currentLeaderboardData.length === 0) {
+        currentLeaderboardData = [...MOCK_RANKINGS];
+        renderLeaderboard(currentLeaderboardData);
+        updateTimestampLabel();
+      }
+    }
+  }
+  
+  // initiate periodic refresh
+  function startAutoRefresh() {
+    if (refreshTimer) clearInterval(refreshTimer);
+    refreshTimer = setInterval(() => {
+      fetchRankingData();
+    }, REFRESH_INTERVAL_MS);
+  }
+  
+  // manual refresh
+  function manualRefresh() {
+    fetchRankingData();
+    // give visual feedback
+    const btn = document.getElementById('manualRefreshBtn');
+    if (btn) {
+      const originalText = btn.textContent;
+      btn.textContent = '⟳ Refreshing...';
+      setTimeout(() => {
+        btn.textContent = originalText;
+      }, 800);
+    }
+  }
+  
+  // Initialize
+  async function init() {
+    await fetchRankingData();
+    startAutoRefresh();
+    document.getElementById('manualRefreshBtn')?.addEventListener('click', manualRefresh);
+  }
+  
+  init();
+  
+  // Additionally, provide deployment notes in console, but also show as tooltip in footer
+  console.log(`
+  ========== DEPLOYMENT & SETUP INSTRUCTIONS ==========
+  1. PUBLISH YOUR GOOGLE SHEET:
+     - Open Google Sheet with columns: E = Rank, F = Examinee Name
+     - File → Share → Publish to web → Link (CSV) → Publish
+     - Copy the generated CSV link (ends with /pub?output=csv)
+  2. REPLACE 'SHEET_CSV_URL' variable with that link.
+  3. For GitHub + Vercel:
+     - Upload this HTML file (or project) to GitHub repository.
+     - Go to Vercel, import repository, keep default settings → Deploy.
+  4. Free hosting live! Auto updates every 15 seconds.
+  ====================================================
+  `);
+  
+  // Small extra style to enhance premium glow and ranking badge placement
+  const style = document.createElement('style');
+  style.textContent = `
+    .rank-card.rank-1 .rank-badge {
+      background: linear-gradient(135deg, #FFD966, #FFB347);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent !important;
+      text-shadow: 0 0 4px gold;
+    }
+    .rank-card.rank-2 .rank-badge {
+      color: #E0E4F0;
+      text-shadow: 0 0 3px silver;
+    }
+    .rank-card.rank-3 .rank-badge {
+      color: #E4A873;
+      text-shadow: 0 0 2px #CD7F32;
+    }
+    .rank-card.rank-1 .examinee-name {
+      font-size: 1.5rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #FFF2CC, #FFE0A3);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    @media (max-width: 680px) {
+      .rank-card.rank-1 .examinee-name {
+        font-size: 1.2rem;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+</script>
+</body>
+</html>
